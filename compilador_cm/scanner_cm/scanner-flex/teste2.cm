@@ -1,0 +1,16 @@
+/*Isto é um comentário muito sinistro. AHHH. Levei um susto de tão sinistro!*/
+int main(void) {
+    int x;
+    int y;
+    
+    x = 10;
+    y = 20;
+
+    if (x < y) {
+        return 1;
+    } else {
+        return 0;
+    }
+
+    @ 
+}
