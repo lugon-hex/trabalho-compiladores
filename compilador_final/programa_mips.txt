@@ -1,6 +1,5 @@
 .data
 .align 2
-__g_acumulado: .word 0
 
 .text
 .globl main
@@ -10,192 +9,31 @@ main:
     li $v0, 10
     syscall
 
-__fn_soma:
-    addiu $sp, $sp, -8
-    sw $fp, 0($sp)
-    sw $ra, 4($sp)
-    move $fp, $sp
-    addiu $sp, $sp, -8
-    li $v0, 0
-    sw $v0, -4($fp)
-    li $v0, 0
-    sw $v0, -8($fp)
-__L1:
-    lw $v0, -4($fp)
-    addiu $sp, $sp, -4
-    sw $v0, 0($sp)
-    lw $v0, 8($fp)
-    move $t1, $v0
-    lw $t0, 0($sp)
-    addiu $sp, $sp, 4
-    slt $v0, $t0, $t1
-    beq $v0, $zero, __L2
-    nop
-    lw $v0, -8($fp)
-    addiu $sp, $sp, -4
-    sw $v0, 0($sp)
-    lw $v0, -4($fp)
-    sll $t0, $v0, 2
-    lw $t1, 12($fp)
-    addu $t1, $t1, $t0
-    lw $v0, 0($t1)
-    move $t1, $v0
-    lw $t0, 0($sp)
-    addiu $sp, $sp, 4
-    addu $v0, $t0, $t1
-    sw $v0, -8($fp)
-    lw $v0, -4($fp)
-    addiu $sp, $sp, -4
-    sw $v0, 0($sp)
-    li $v0, 1
-    move $t1, $v0
-    lw $t0, 0($sp)
-    addiu $sp, $sp, 4
-    addu $v0, $t0, $t1
-    sw $v0, -4($fp)
-    j __L1
-    nop
-__L2:
-    lw $v0, -8($fp)
-    j __epilogo_0
-    nop
-    move $v0, $zero
-__epilogo_0:
-    move $sp, $fp
-    lw $fp, 0($sp)
-    lw $ra, 4($sp)
-    addiu $sp, $sp, 8
-    jr $ra
-    nop
-
-__fn_fatorial:
-    addiu $sp, $sp, -8
-    sw $fp, 0($sp)
-    sw $ra, 4($sp)
-    move $fp, $sp
-    lw $v0, 8($fp)
-    addiu $sp, $sp, -4
-    sw $v0, 0($sp)
-    li $v0, 1
-    move $t1, $v0
-    lw $t0, 0($sp)
-    addiu $sp, $sp, 4
-    slt $v0, $t1, $t0
-    xori $v0, $v0, 1
-    beq $v0, $zero, __L4
-    nop
-    li $v0, 1
-    j __epilogo_3
-    nop
-    j __L5
-    nop
-__L4:
-    lw $v0, 8($fp)
-    addiu $sp, $sp, -4
-    sw $v0, 0($sp)
-    lw $v0, 8($fp)
-    addiu $sp, $sp, -4
-    sw $v0, 0($sp)
-    li $v0, 1
-    move $t1, $v0
-    lw $t0, 0($sp)
-    addiu $sp, $sp, 4
-    subu $v0, $t0, $t1
-    addiu $sp, $sp, -4
-    sw $v0, 0($sp)
-    jal __fn_fatorial
-    nop
-    addiu $sp, $sp, 4
-    move $t1, $v0
-    lw $t0, 0($sp)
-    addiu $sp, $sp, 4
-    mul $v0, $t0, $t1
-    j __epilogo_3
-    nop
-__L5:
-    move $v0, $zero
-__epilogo_3:
-    move $sp, $fp
-    lw $fp, 0($sp)
-    lw $ra, 4($sp)
-    addiu $sp, $sp, 8
-    jr $ra
-    nop
-
 __fn_main:
     addiu $sp, $sp, -8
     sw $fp, 0($sp)
     sw $ra, 4($sp)
     move $fp, $sp
-    addiu $sp, $sp, -16
-    li $v0, 0
-    sll $t0, $v0, 2
-    addiu $t1, $fp, -12
-    addu $t1, $t1, $t0
-    addiu $sp, $sp, -4
-    sw $t1, 0($sp)
-    li $v0, 4
-    lw $t0, 0($sp)
-    addiu $sp, $sp, 4
-    sw $v0, 0($t0)
-    li $v0, 1
-    sll $t0, $v0, 2
-    addiu $t1, $fp, -12
-    addu $t1, $t1, $t0
-    addiu $sp, $sp, -4
-    sw $t1, 0($sp)
-    li $v0, 5
-    lw $t0, 0($sp)
-    addiu $sp, $sp, 4
-    sw $v0, 0($t0)
-    li $v0, 2
-    sll $t0, $v0, 2
-    addiu $t1, $fp, -12
-    addu $t1, $t1, $t0
-    addiu $sp, $sp, -4
-    sw $t1, 0($sp)
-    li $v0, 6
-    lw $t0, 0($sp)
-    addiu $sp, $sp, 4
-    sw $v0, 0($t0)
-    addiu $v0, $fp, -12
+    addiu $sp, $sp, -8
+    li $v0, 10
+    sw $v0, -4($fp)
+    lw $v0, -4($fp)
     addiu $sp, $sp, -4
     sw $v0, 0($sp)
-    li $v0, 3
-    addiu $sp, $sp, -4
-    sw $v0, 0($sp)
-    jal __fn_soma
-    nop
-    addiu $sp, $sp, 8
-    la $t8, __g_acumulado
-    sw $v0, 0($t8)
-    la $t8, __g_acumulado
-    lw $v0, 0($t8)
-    addiu $sp, $sp, -4
-    sw $v0, 0($sp)
-    li $v0, 15
+    li $v0, 10
     move $t1, $v0
     lw $t0, 0($sp)
     addiu $sp, $sp, 4
     xor $v0, $t0, $t1
     sltiu $v0, $v0, 1
-    beq $v0, $zero, __L7
+    beq $v0, $zero, __L1
     nop
-    li $v0, 5
-    addiu $sp, $sp, -4
-    sw $v0, 0($sp)
-    jal __fn_fatorial
-    nop
-    addiu $sp, $sp, 4
-    j __L8
-    nop
-__L7:
     move $v0, $zero
-    j __epilogo_6
+    j __epilogo_0
     nop
-__L8:
+__L1:
     move $v0, $zero
-__epilogo_6:
+__epilogo_0:
     move $sp, $fp
     lw $fp, 0($sp)
     lw $ra, 4($sp)

@@ -67,14 +67,19 @@
 
 
 /* First part of user prologue.  */
-#line 1 "yacc.y"
+#line 5 "yacc.y"
 
 #include <stdio.h>
+#include <stdlib.h>
+#include "ast.h"
+
+extern int lineno;
+NoAST *raizAST = NULL;
 
 int yylex(void);
 void yyerror(const char *mensagem);
 
-#line 78 "yacc.tab.c"
+#line 83 "yacc.tab.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -107,13 +112,13 @@ enum yysymbol_kind_t
   YYSYMBOL_YYUNDEF = 2,                    /* "invalid token"  */
   YYSYMBOL_T_INT = 3,                      /* T_INT  */
   YYSYMBOL_T_VOID = 4,                     /* T_VOID  */
-  YYSYMBOL_T_IF = 5,                       /* T_IF  */
-  YYSYMBOL_T_ELSE = 6,                     /* T_ELSE  */
+  YYSYMBOL_T_ELSE = 5,                     /* T_ELSE  */
+  YYSYMBOL_T_IF = 6,                       /* T_IF  */
   YYSYMBOL_T_WHILE = 7,                    /* T_WHILE  */
   YYSYMBOL_T_RETURN = 8,                   /* T_RETURN  */
-  YYSYMBOL_T_IDENTIFICADOR = 9,            /* T_IDENTIFICADOR  */
+  YYSYMBOL_T_ATRIBUICAO = 9,               /* T_ATRIBUICAO  */
   YYSYMBOL_T_NUMERO = 10,                  /* T_NUMERO  */
-  YYSYMBOL_T_ATRIBUICAO = 11,              /* T_ATRIBUICAO  */
+  YYSYMBOL_T_IDENTIFICADOR = 11,           /* T_IDENTIFICADOR  */
   YYSYMBOL_T_IGUAL = 12,                   /* T_IGUAL  */
   YYSYMBOL_T_MENOR = 13,                   /* T_MENOR  */
   YYSYMBOL_T_MENOR_IGUAL = 14,             /* T_MENOR_IGUAL  */
@@ -489,7 +494,7 @@ union yyalloc
 /* YYFINAL -- State number of the termination state.  */
 #define YYFINAL  9
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   101
+#define YYLAST   104
 
 /* YYNTOKENS -- Number of terminals.  */
 #define YYNTOKENS  32
@@ -548,15 +553,15 @@ static const yytype_int8 yytranslate[] =
 
 #if YYDEBUG
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
-static const yytype_uint8 yyrline[] =
+static const yytype_int16 yyrline[] =
 {
-       0,    34,    34,    38,    39,    43,    44,    48,    49,    53,
-      54,    58,    64,    65,    66,    70,    71,    75,    76,    80,
-      84,    85,    89,    90,    94,    95,    96,    97,    98,   102,
-     103,   107,   109,   113,   117,   118,   122,   123,   127,   128,
-     132,   133,   137,   138,   139,   140,   141,   142,   146,   147,
-     148,   152,   153,   154,   158,   159,   160,   161,   165,   169,
-     170,   174,   175
+       0,    62,    62,    70,    74,    81,    82,    86,    91,    99,
+     100,   104,   114,   115,   116,   120,   124,   131,   136,   144,
+     151,   155,   162,   166,   173,   174,   175,   176,   177,   181,
+     182,   186,   190,   197,   204,   208,   215,   219,   226,   231,
+     239,   243,   250,   251,   252,   253,   254,   255,   259,   263,
+     267,   274,   278,   282,   289,   290,   291,   292,   296,   304,
+     305,   309,   313
 };
 #endif
 
@@ -573,8 +578,8 @@ static const char *yysymbol_name (yysymbol_kind_t yysymbol) YY_ATTRIBUTE_UNUSED;
 static const char *const yytname[] =
 {
   "\"end of file\"", "error", "\"invalid token\"", "T_INT", "T_VOID",
-  "T_IF", "T_ELSE", "T_WHILE", "T_RETURN", "T_IDENTIFICADOR", "T_NUMERO",
-  "T_ATRIBUICAO", "T_IGUAL", "T_MENOR", "T_MENOR_IGUAL", "T_MAIOR",
+  "T_ELSE", "T_IF", "T_WHILE", "T_RETURN", "T_ATRIBUICAO", "T_NUMERO",
+  "T_IDENTIFICADOR", "T_IGUAL", "T_MENOR", "T_MENOR_IGUAL", "T_MAIOR",
   "T_MAIOR_IGUAL", "T_DIFERENTE", "T_MAIS", "T_MENOS", "T_VEZES",
   "T_DIVISAO", "T_PONTO_VIRGULA", "T_VIRGULA", "T_ABRE_PARENTESE",
   "T_FECHA_PARENTESE", "T_ABRE_COLCHETE", "T_FECHA_COLCHETE",
@@ -596,7 +601,7 @@ yysymbol_name (yysymbol_kind_t yysymbol)
 }
 #endif
 
-#define YYPACT_NINF (-52)
+#define YYPACT_NINF (-53)
 
 #define yypact_value_is_default(Yyn) \
   ((Yyn) == YYPACT_NINF)
@@ -610,17 +615,17 @@ yysymbol_name (yysymbol_kind_t yysymbol)
    STATE-NUM.  */
 static const yytype_int8 yypact[] =
 {
-      26,   -52,   -52,    15,    26,   -52,   -52,     9,   -52,   -52,
-     -52,   -16,   -52,    64,    21,    23,    41,    28,    33,   -52,
-      50,    52,    51,    26,    58,    54,   -52,   -52,   -52,   -52,
-     -52,    26,   -52,    73,     4,    29,    59,    60,    12,   -21,
-     -52,   -52,    -8,   -52,   -52,   -52,   -52,   -52,   -52,   -52,
-      63,    75,   -52,    47,    49,   -52,   -52,    -8,    -8,   -52,
-      65,    -8,    -8,    66,   -52,    -8,   -52,   -52,   -52,   -52,
-     -52,   -52,    -8,    -8,    -8,    -8,    -8,    67,    68,   -52,
-     -52,    69,    72,    61,   -52,   -52,   -52,    49,    49,    53,
-     -52,   -52,    30,    30,   -52,    -8,   -52,    83,   -52,   -52,
-      30,   -52
+       3,   -53,   -53,     2,     3,   -53,   -53,     5,   -53,   -53,
+     -53,    25,   -53,    63,    15,    12,    19,    51,    31,   -53,
+      50,    53,    54,     3,    56,    57,   -53,   -53,   -53,   -53,
+     -53,     3,   -53,    69,     4,   -21,    59,    61,     7,   -53,
+      29,   -53,    -2,   -53,   -53,   -53,   -53,   -53,   -53,   -53,
+      64,    72,   -53,    46,    48,   -53,   -53,    -2,    -2,   -53,
+      65,    -2,    -2,    66,   -53,    -2,   -53,   -53,   -53,   -53,
+     -53,   -53,    -2,    -2,    -2,    -2,    -2,    67,    68,   -53,
+     -53,    70,    71,    62,   -53,   -53,   -53,    48,    48,    52,
+     -53,   -53,    28,    28,   -53,    -2,   -53,    83,   -53,   -53,
+      28,   -53
 };
 
 /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -631,8 +636,8 @@ static const yytype_int8 yydefact[] =
        0,     9,    10,     0,     2,     4,     5,     0,     6,     1,
        3,     0,     7,    14,     0,    10,     0,     0,    12,    16,
        0,    17,     0,     0,     0,     0,    21,    11,    15,     8,
-      18,    23,    20,     0,     0,     0,     0,     0,     0,    38,
-      57,    30,     0,    19,    25,    22,    24,    26,    27,    28,
+      18,    23,    20,     0,     0,     0,     0,     0,     0,    57,
+      38,    30,     0,    19,    25,    22,    24,    26,    27,    28,
        0,    55,    37,    41,    50,    53,    56,     0,     0,    34,
        0,    60,     0,     0,    29,     0,    46,    42,    43,    44,
       45,    47,     0,     0,     0,     0,     0,     0,     0,    35,
@@ -644,9 +649,9 @@ static const yytype_int8 yydefact[] =
 /* YYPGOTO[NTERM-NUM].  */
 static const yytype_int8 yypgoto[] =
 {
-     -52,   -52,   -52,    86,    70,    -6,   -52,   -52,   -52,    74,
-      76,   -52,   -52,   -51,   -52,   -52,   -52,   -52,   -38,   -29,
-     -52,   -52,    22,     1,     0,   -52,   -52,   -52
+     -53,   -53,   -53,    86,    73,   -10,   -53,   -53,   -53,    74,
+      76,   -53,   -53,   -52,   -53,   -53,   -53,   -53,   -38,   -30,
+     -53,   -53,    22,     0,    -1,   -53,   -53,   -53
 };
 
 /* YYDEFGOTO[NTERM-NUM].  */
@@ -662,32 +667,32 @@ static const yytype_int8 yydefgoto[] =
    number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_int8 yytable[] =
 {
-      60,    39,    40,    61,    63,    62,    12,    16,    13,    36,
-      14,    37,    38,    39,    40,     9,    42,    16,    11,    77,
-      78,    39,    40,    80,    83,    33,    41,    85,    42,     1,
-       2,    20,    26,    43,    59,    36,    42,    37,    38,    39,
-      40,    97,    98,    86,    86,    86,    86,    86,   -13,   101,
-      21,    12,    41,    22,    42,    14,    23,    99,    26,    66,
-      67,    68,    69,    70,    71,    72,    73,     1,    15,    75,
-      76,    72,    73,    87,    88,    90,    91,    24,    25,    26,
-      29,    30,    35,    57,    58,    64,    65,    79,    96,   100,
-      10,    84,    92,    93,    94,    95,    89,    28,    27,     0,
-       0,    32
+      60,    12,     9,    16,    63,    14,     1,     2,    39,    40,
+      36,    37,    38,    16,    39,    40,    11,    39,    40,    77,
+      78,    33,    42,    80,    83,    20,    41,    85,    42,    59,
+      21,    42,    26,    43,    36,    37,    38,   -13,    39,    40,
+      97,    98,    86,    86,    86,    86,    86,    12,   101,    13,
+      41,    14,    42,    61,    23,    62,    26,    99,    66,    67,
+      68,    69,    70,    71,    72,    73,     1,    15,    75,    76,
+      72,    73,    87,    88,    90,    91,    22,    24,    29,    25,
+      35,    65,    26,    57,    30,    58,    64,    79,   100,    96,
+      10,    84,    92,    93,    95,    94,    89,    28,    27,     0,
+       0,     0,     0,     0,    32
 };
 
 static const yytype_int8 yycheck[] =
 {
-      38,     9,    10,    24,    42,    26,    22,    13,    24,     5,
-      26,     7,     8,     9,    10,     0,    24,    23,     9,    57,
-      58,     9,    10,    61,    62,    31,    22,    65,    24,     3,
-       4,    10,    28,    29,    22,     5,    24,     7,     8,     9,
-      10,    92,    93,    72,    73,    74,    75,    76,    25,   100,
-       9,    22,    22,    25,    24,    26,    23,    95,    28,    12,
-      13,    14,    15,    16,    17,    18,    19,     3,     4,    20,
-      21,    18,    19,    72,    73,    75,    76,    27,    26,    28,
-      22,    27,     9,    24,    24,    22,    11,    22,    27,     6,
-       4,    25,    25,    25,    25,    23,    74,    23,    22,    -1,
-      -1,    31
+      38,    22,     0,    13,    42,    26,     3,     4,    10,    11,
+       6,     7,     8,    23,    10,    11,    11,    10,    11,    57,
+      58,    31,    24,    61,    62,    10,    22,    65,    24,    22,
+      11,    24,    28,    29,     6,     7,     8,    25,    10,    11,
+      92,    93,    72,    73,    74,    75,    76,    22,   100,    24,
+      22,    26,    24,    24,    23,    26,    28,    95,    12,    13,
+      14,    15,    16,    17,    18,    19,     3,     4,    20,    21,
+      18,    19,    72,    73,    75,    76,    25,    27,    22,    26,
+      11,     9,    28,    24,    27,    24,    22,    22,     5,    27,
+       4,    25,    25,    25,    23,    25,    74,    23,    22,    -1,
+      -1,    -1,    -1,    -1,    31
 };
 
 /* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
@@ -695,16 +700,16 @@ static const yytype_int8 yycheck[] =
 static const yytype_int8 yystos[] =
 {
        0,     3,     4,    33,    34,    35,    36,    37,    38,     0,
-      35,     9,    22,    24,    26,     4,    37,    39,    40,    41,
-      10,     9,    25,    23,    27,    26,    28,    42,    41,    22,
-      27,    43,    36,    37,    44,     9,     5,     7,     8,     9,
-      10,    22,    24,    29,    42,    45,    46,    47,    48,    49,
+      35,    11,    22,    24,    26,     4,    37,    39,    40,    41,
+      10,    11,    25,    23,    27,    26,    28,    42,    41,    22,
+      27,    43,    36,    37,    44,    11,     6,     7,     8,    10,
+      11,    22,    24,    29,    42,    45,    46,    47,    48,    49,
       50,    51,    52,    54,    55,    56,    57,    24,    24,    22,
-      50,    24,    26,    50,    22,    11,    12,    13,    14,    15,
+      50,    24,    26,    50,    22,     9,    12,    13,    14,    15,
       16,    17,    18,    19,    53,    20,    21,    50,    50,    22,
       50,    58,    59,    50,    25,    50,    51,    55,    55,    54,
       56,    56,    25,    25,    25,    23,    27,    45,    45,    50,
-       6,    45
+       5,    45
 };
 
 /* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
@@ -1191,8 +1196,453 @@ yyreduce:
   YY_REDUCE_PRINT (yyn);
   switch (yyn)
     {
+  case 2: /* programa: lista_declaracoes  */
+#line 63 "yacc.y"
+    {
+        raizAST = (yyvsp[0].no);
+        (yyval.no) = (yyvsp[0].no);
+    }
+#line 1206 "yacc.tab.c"
+    break;
 
-#line 1196 "yacc.tab.c"
+  case 3: /* lista_declaracoes: lista_declaracoes declaracao  */
+#line 71 "yacc.y"
+      {
+          (yyval.no) = anexarIrmao((yyvsp[-1].no), (yyvsp[0].no));
+      }
+#line 1214 "yacc.tab.c"
+    break;
+
+  case 4: /* lista_declaracoes: declaracao  */
+#line 75 "yacc.y"
+      {
+          (yyval.no) = (yyvsp[0].no);
+      }
+#line 1222 "yacc.tab.c"
+    break;
+
+  case 5: /* declaracao: declaracao_variavel  */
+#line 81 "yacc.y"
+                          { (yyval.no) = (yyvsp[0].no); }
+#line 1228 "yacc.tab.c"
+    break;
+
+  case 6: /* declaracao: declaracao_funcao  */
+#line 82 "yacc.y"
+                          { (yyval.no) = (yyvsp[0].no); }
+#line 1234 "yacc.tab.c"
+    break;
+
+  case 7: /* declaracao_variavel: tipo_especificador T_IDENTIFICADOR T_PONTO_VIRGULA  */
+#line 87 "yacc.y"
+      {
+          (yyval.no) = criarNoDeclVar((yyvsp[-2].tipo), (yyvsp[-1].id).texto, 0, false, (yyvsp[-1].id).linha);
+          free((yyvsp[-1].id).texto);
+      }
+#line 1243 "yacc.tab.c"
+    break;
+
+  case 8: /* declaracao_variavel: tipo_especificador T_IDENTIFICADOR T_ABRE_COLCHETE T_NUMERO T_FECHA_COLCHETE T_PONTO_VIRGULA  */
+#line 92 "yacc.y"
+      {
+          (yyval.no) = criarNoDeclVar((yyvsp[-5].tipo), (yyvsp[-4].id).texto, (yyvsp[-2].num), true, (yyvsp[-4].id).linha);
+          free((yyvsp[-4].id).texto);
+      }
+#line 1252 "yacc.tab.c"
+    break;
+
+  case 9: /* tipo_especificador: T_INT  */
+#line 99 "yacc.y"
+             { (yyval.tipo) = TipoInt; }
+#line 1258 "yacc.tab.c"
+    break;
+
+  case 10: /* tipo_especificador: T_VOID  */
+#line 100 "yacc.y"
+             { (yyval.tipo) = TipoVoid; }
+#line 1264 "yacc.tab.c"
+    break;
+
+  case 11: /* declaracao_funcao: tipo_especificador T_IDENTIFICADOR T_ABRE_PARENTESE parametros T_FECHA_PARENTESE comando_composto  */
+#line 107 "yacc.y"
+    {
+        (yyval.no) = criarNoDeclFunc((yyvsp[-5].tipo), (yyvsp[-4].id).texto, (yyvsp[-2].no), (yyvsp[0].no), (yyvsp[-4].id).linha);
+        free((yyvsp[-4].id).texto);
+    }
+#line 1273 "yacc.tab.c"
+    break;
+
+  case 12: /* parametros: lista_parametros  */
+#line 114 "yacc.y"
+                       { (yyval.no) = (yyvsp[0].no); }
+#line 1279 "yacc.tab.c"
+    break;
+
+  case 13: /* parametros: T_VOID  */
+#line 115 "yacc.y"
+                       { (yyval.no) = NULL; }
+#line 1285 "yacc.tab.c"
+    break;
+
+  case 14: /* parametros: %empty  */
+#line 116 "yacc.y"
+                       { (yyval.no) = NULL; }
+#line 1291 "yacc.tab.c"
+    break;
+
+  case 15: /* lista_parametros: lista_parametros T_VIRGULA parametro  */
+#line 121 "yacc.y"
+      {
+          (yyval.no) = anexarIrmao((yyvsp[-2].no), (yyvsp[0].no));
+      }
+#line 1299 "yacc.tab.c"
+    break;
+
+  case 16: /* lista_parametros: parametro  */
+#line 125 "yacc.y"
+      {
+          (yyval.no) = (yyvsp[0].no);
+      }
+#line 1307 "yacc.tab.c"
+    break;
+
+  case 17: /* parametro: tipo_especificador T_IDENTIFICADOR  */
+#line 132 "yacc.y"
+      {
+          (yyval.no) = criarNoParam((yyvsp[-1].tipo), (yyvsp[0].id).texto, false, (yyvsp[0].id).linha);
+          free((yyvsp[0].id).texto);
+      }
+#line 1316 "yacc.tab.c"
+    break;
+
+  case 18: /* parametro: tipo_especificador T_IDENTIFICADOR T_ABRE_COLCHETE T_FECHA_COLCHETE  */
+#line 137 "yacc.y"
+      {
+          (yyval.no) = criarNoParam((yyvsp[-3].tipo), (yyvsp[-2].id).texto, true, (yyvsp[-2].id).linha);
+          free((yyvsp[-2].id).texto);
+      }
+#line 1325 "yacc.tab.c"
+    break;
+
+  case 19: /* comando_composto: T_ABRE_CHAVE declaracoes_locais lista_comandos T_FECHA_CHAVE  */
+#line 145 "yacc.y"
+    {
+        (yyval.no) = criarNoComposto((yyvsp[-2].no), (yyvsp[-1].no), lineno);
+    }
+#line 1333 "yacc.tab.c"
+    break;
+
+  case 20: /* declaracoes_locais: declaracoes_locais declaracao_variavel  */
+#line 152 "yacc.y"
+      {
+          (yyval.no) = anexarIrmao((yyvsp[-1].no), (yyvsp[0].no));
+      }
+#line 1341 "yacc.tab.c"
+    break;
+
+  case 21: /* declaracoes_locais: %empty  */
+#line 156 "yacc.y"
+      {
+          (yyval.no) = NULL;
+      }
+#line 1349 "yacc.tab.c"
+    break;
+
+  case 22: /* lista_comandos: lista_comandos comando  */
+#line 163 "yacc.y"
+      {
+          (yyval.no) = anexarIrmao((yyvsp[-1].no), (yyvsp[0].no));
+      }
+#line 1357 "yacc.tab.c"
+    break;
+
+  case 23: /* lista_comandos: %empty  */
+#line 167 "yacc.y"
+      {
+          (yyval.no) = NULL;
+      }
+#line 1365 "yacc.tab.c"
+    break;
+
+  case 24: /* comando: comando_expressao  */
+#line 173 "yacc.y"
+                        { (yyval.no) = (yyvsp[0].no); }
+#line 1371 "yacc.tab.c"
+    break;
+
+  case 25: /* comando: comando_composto  */
+#line 174 "yacc.y"
+                        { (yyval.no) = (yyvsp[0].no); }
+#line 1377 "yacc.tab.c"
+    break;
+
+  case 26: /* comando: comando_selecao  */
+#line 175 "yacc.y"
+                        { (yyval.no) = (yyvsp[0].no); }
+#line 1383 "yacc.tab.c"
+    break;
+
+  case 27: /* comando: comando_repeticao  */
+#line 176 "yacc.y"
+                        { (yyval.no) = (yyvsp[0].no); }
+#line 1389 "yacc.tab.c"
+    break;
+
+  case 28: /* comando: comando_retorno  */
+#line 177 "yacc.y"
+                        { (yyval.no) = (yyvsp[0].no); }
+#line 1395 "yacc.tab.c"
+    break;
+
+  case 29: /* comando_expressao: expressao T_PONTO_VIRGULA  */
+#line 181 "yacc.y"
+                                { (yyval.no) = (yyvsp[-1].no); }
+#line 1401 "yacc.tab.c"
+    break;
+
+  case 30: /* comando_expressao: T_PONTO_VIRGULA  */
+#line 182 "yacc.y"
+                                { (yyval.no) = NULL; }
+#line 1407 "yacc.tab.c"
+    break;
+
+  case 31: /* comando_selecao: T_IF T_ABRE_PARENTESE expressao T_FECHA_PARENTESE comando  */
+#line 187 "yacc.y"
+      {
+          (yyval.no) = criarNoIf((yyvsp[-2].no), (yyvsp[0].no), NULL, (yyvsp[-4].num));
+      }
+#line 1415 "yacc.tab.c"
+    break;
+
+  case 32: /* comando_selecao: T_IF T_ABRE_PARENTESE expressao T_FECHA_PARENTESE comando T_ELSE comando  */
+#line 191 "yacc.y"
+      {
+          (yyval.no) = criarNoIf((yyvsp[-4].no), (yyvsp[-2].no), (yyvsp[0].no), (yyvsp[-6].num));
+      }
+#line 1423 "yacc.tab.c"
+    break;
+
+  case 33: /* comando_repeticao: T_WHILE T_ABRE_PARENTESE expressao T_FECHA_PARENTESE comando  */
+#line 198 "yacc.y"
+    {
+        (yyval.no) = criarNoWhile((yyvsp[-2].no), (yyvsp[0].no), (yyvsp[-4].num));
+    }
+#line 1431 "yacc.tab.c"
+    break;
+
+  case 34: /* comando_retorno: T_RETURN T_PONTO_VIRGULA  */
+#line 205 "yacc.y"
+      {
+          (yyval.no) = criarNoReturn(NULL, (yyvsp[-1].num));
+      }
+#line 1439 "yacc.tab.c"
+    break;
+
+  case 35: /* comando_retorno: T_RETURN expressao T_PONTO_VIRGULA  */
+#line 209 "yacc.y"
+      {
+          (yyval.no) = criarNoReturn((yyvsp[-1].no), (yyvsp[-2].num));
+      }
+#line 1447 "yacc.tab.c"
+    break;
+
+  case 36: /* expressao: variavel T_ATRIBUICAO expressao  */
+#line 216 "yacc.y"
+      {
+          (yyval.no) = criarNoAtribuicao((yyvsp[-2].no), (yyvsp[0].no), (yyvsp[-1].num));
+      }
+#line 1455 "yacc.tab.c"
+    break;
+
+  case 37: /* expressao: expressao_simples  */
+#line 220 "yacc.y"
+      {
+          (yyval.no) = (yyvsp[0].no);
+      }
+#line 1463 "yacc.tab.c"
+    break;
+
+  case 38: /* variavel: T_IDENTIFICADOR  */
+#line 227 "yacc.y"
+      {
+          (yyval.no) = criarNoVar((yyvsp[0].id).texto, NULL, (yyvsp[0].id).linha);
+          free((yyvsp[0].id).texto);
+      }
+#line 1472 "yacc.tab.c"
+    break;
+
+  case 39: /* variavel: T_IDENTIFICADOR T_ABRE_COLCHETE expressao T_FECHA_COLCHETE  */
+#line 232 "yacc.y"
+      {
+          (yyval.no) = criarNoVar((yyvsp[-3].id).texto, (yyvsp[-1].no), (yyvsp[-3].id).linha);
+          free((yyvsp[-3].id).texto);
+      }
+#line 1481 "yacc.tab.c"
+    break;
+
+  case 40: /* expressao_simples: expressao_aditiva operador_relacional expressao_aditiva  */
+#line 240 "yacc.y"
+      {
+          (yyval.no) = criarNoOpBinario((yyvsp[-1].op), (yyvsp[-2].no), (yyvsp[0].no), lineno);
+      }
+#line 1489 "yacc.tab.c"
+    break;
+
+  case 41: /* expressao_simples: expressao_aditiva  */
+#line 244 "yacc.y"
+      {
+          (yyval.no) = (yyvsp[0].no);
+      }
+#line 1497 "yacc.tab.c"
+    break;
+
+  case 42: /* operador_relacional: T_MENOR  */
+#line 250 "yacc.y"
+                    { (yyval.op) = OP_MENOR; }
+#line 1503 "yacc.tab.c"
+    break;
+
+  case 43: /* operador_relacional: T_MENOR_IGUAL  */
+#line 251 "yacc.y"
+                    { (yyval.op) = OP_MENOR_IGUAL; }
+#line 1509 "yacc.tab.c"
+    break;
+
+  case 44: /* operador_relacional: T_MAIOR  */
+#line 252 "yacc.y"
+                    { (yyval.op) = OP_MAIOR; }
+#line 1515 "yacc.tab.c"
+    break;
+
+  case 45: /* operador_relacional: T_MAIOR_IGUAL  */
+#line 253 "yacc.y"
+                    { (yyval.op) = OP_MAIOR_IGUAL; }
+#line 1521 "yacc.tab.c"
+    break;
+
+  case 46: /* operador_relacional: T_IGUAL  */
+#line 254 "yacc.y"
+                    { (yyval.op) = OP_IGUAL; }
+#line 1527 "yacc.tab.c"
+    break;
+
+  case 47: /* operador_relacional: T_DIFERENTE  */
+#line 255 "yacc.y"
+                    { (yyval.op) = OP_DIFERENTE; }
+#line 1533 "yacc.tab.c"
+    break;
+
+  case 48: /* expressao_aditiva: expressao_aditiva T_MAIS expressao_multiplicativa  */
+#line 260 "yacc.y"
+      {
+          (yyval.no) = criarNoOpBinario(OP_MAIS, (yyvsp[-2].no), (yyvsp[0].no), lineno);
+      }
+#line 1541 "yacc.tab.c"
+    break;
+
+  case 49: /* expressao_aditiva: expressao_aditiva T_MENOS expressao_multiplicativa  */
+#line 264 "yacc.y"
+      {
+          (yyval.no) = criarNoOpBinario(OP_MENOS, (yyvsp[-2].no), (yyvsp[0].no), lineno);
+      }
+#line 1549 "yacc.tab.c"
+    break;
+
+  case 50: /* expressao_aditiva: expressao_multiplicativa  */
+#line 268 "yacc.y"
+      {
+          (yyval.no) = (yyvsp[0].no);
+      }
+#line 1557 "yacc.tab.c"
+    break;
+
+  case 51: /* expressao_multiplicativa: expressao_multiplicativa T_VEZES fator  */
+#line 275 "yacc.y"
+      {
+          (yyval.no) = criarNoOpBinario(OP_VEZES, (yyvsp[-2].no), (yyvsp[0].no), lineno);
+      }
+#line 1565 "yacc.tab.c"
+    break;
+
+  case 52: /* expressao_multiplicativa: expressao_multiplicativa T_DIVISAO fator  */
+#line 279 "yacc.y"
+      {
+          (yyval.no) = criarNoOpBinario(OP_DIVISAO, (yyvsp[-2].no), (yyvsp[0].no), lineno);
+      }
+#line 1573 "yacc.tab.c"
+    break;
+
+  case 53: /* expressao_multiplicativa: fator  */
+#line 283 "yacc.y"
+      {
+          (yyval.no) = (yyvsp[0].no);
+      }
+#line 1581 "yacc.tab.c"
+    break;
+
+  case 54: /* fator: T_ABRE_PARENTESE expressao T_FECHA_PARENTESE  */
+#line 289 "yacc.y"
+                                                   { (yyval.no) = (yyvsp[-1].no); }
+#line 1587 "yacc.tab.c"
+    break;
+
+  case 55: /* fator: variavel  */
+#line 290 "yacc.y"
+                                                   { (yyval.no) = (yyvsp[0].no); }
+#line 1593 "yacc.tab.c"
+    break;
+
+  case 56: /* fator: chamada_funcao  */
+#line 291 "yacc.y"
+                                                   { (yyval.no) = (yyvsp[0].no); }
+#line 1599 "yacc.tab.c"
+    break;
+
+  case 57: /* fator: T_NUMERO  */
+#line 292 "yacc.y"
+                                                   { (yyval.no) = criarNoLiteral((yyvsp[0].num), lineno); }
+#line 1605 "yacc.tab.c"
+    break;
+
+  case 58: /* chamada_funcao: T_IDENTIFICADOR T_ABRE_PARENTESE argumentos T_FECHA_PARENTESE  */
+#line 297 "yacc.y"
+    {
+        (yyval.no) = criarNoChamada((yyvsp[-3].id).texto, (yyvsp[-1].no), (yyvsp[-3].id).linha);
+        free((yyvsp[-3].id).texto);
+    }
+#line 1614 "yacc.tab.c"
+    break;
+
+  case 59: /* argumentos: lista_argumentos  */
+#line 304 "yacc.y"
+                       { (yyval.no) = (yyvsp[0].no); }
+#line 1620 "yacc.tab.c"
+    break;
+
+  case 60: /* argumentos: %empty  */
+#line 305 "yacc.y"
+                       { (yyval.no) = NULL; }
+#line 1626 "yacc.tab.c"
+    break;
+
+  case 61: /* lista_argumentos: lista_argumentos T_VIRGULA expressao  */
+#line 310 "yacc.y"
+      {
+          (yyval.no) = anexarIrmao((yyvsp[-2].no), (yyvsp[0].no));
+      }
+#line 1634 "yacc.tab.c"
+    break;
+
+  case 62: /* lista_argumentos: expressao  */
+#line 314 "yacc.y"
+      {
+          (yyval.no) = (yyvsp[0].no);
+      }
+#line 1642 "yacc.tab.c"
+    break;
+
+
+#line 1646 "yacc.tab.c"
 
       default: break;
     }
@@ -1385,5 +1835,5 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 178 "yacc.y"
+#line 319 "yacc.y"
 
