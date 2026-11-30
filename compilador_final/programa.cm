@@ -17,12 +17,12 @@ int fatorial(int n) {
     else return n * fatorial(n - 1);
 }
 
-int main(void) {
+void main(void) {
     int dados[3];
     dados[0] = 4;
     dados[1] = 5;
     dados[2] = 6;
     acumulado = soma(dados, 3);
-    if (acumulado == 15) return fatorial(5);
-    else return 0;
+    if (acumulado == 15) fatorial(5);
+    else return;
 }

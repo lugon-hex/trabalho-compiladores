@@ -187,12 +187,10 @@ __fn_main:
     jal __fn_fatorial
     nop
     addiu $sp, $sp, 4
-    j __epilogo_6
-    nop
     j __L8
     nop
 __L7:
-    li $v0, 0
+    move $v0, $zero
     j __epilogo_6
     nop
 __L8:
