@@ -2,14 +2,15 @@
 #include "ast.h"
 #include "tabela.h"
 #include "erros.h"
-/* #include "semantica.h" */
+#include "yacc.tab.h"
+#include "semantica.h" 
 /* #include "mips.h" */
 
 FILE *Fonte;
 FILE *listing;
 
 extern NoAST *raizAST;
-int yyparse(void);
+
 
 int main(int argc, char *argv[]) {
     if (argc < 2) {
@@ -35,10 +36,8 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    /* TODO (Membro 1 - Semantica):
-     * analisarSemantica(raizAST);
-     * imprimirTabelaSimbolos();
-     */
+    analisarSemantica(raizAST);
+    imprimirTabelaSimbolos();
 
     printf("\n============================================================\n");
     printf(" AST CONSTRUIDA\n");

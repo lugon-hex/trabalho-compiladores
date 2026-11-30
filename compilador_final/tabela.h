@@ -33,6 +33,10 @@ typedef struct {
     int linhaDeclaracao;
     int nivelEscopo;
     char nomeEscopo[64];
+
+    bool ativo;
+    bool ehGlobal;
+    int offset;
 } Simbolo;
 
 void inicializarTabelaSimbolos(void);

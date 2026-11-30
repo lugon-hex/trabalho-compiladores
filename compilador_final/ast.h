@@ -42,9 +42,10 @@ typedef struct NoAST {
     TipoDado tipoDecl;
     bool ehArray;
     OperadorBinario op;
-    int valor;       /* Valor do literal ou tamanho declarado do vetor */
+    int valor;      
 
-    TipoDado tipo;   /* Atributo sintetizado na analise semantica */
+    TipoDado tipo;   
+    Simbolo *simbolo;
 
     struct NoAST *filho[MAX_FILHOS];
     struct NoAST *irmao;
