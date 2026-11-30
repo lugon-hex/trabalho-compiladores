@@ -78,3 +78,27 @@ Arquivos de teste na pasta:
 
 ---
 
+## 5. Compilador final e geração MIPS
+
+Compile o projeto dentro de `compilador_final` com `make`. Execute informando
+o arquivo C-; o segundo argumento é opcional e define o destino do assembly:
+
+```bash
+./compilador programa.cm
+./compilador programa.cm programa_mips.txt
+```
+
+Sem o segundo argumento, o compilador cria `saida_mips.txt` no diretório de
+execução. O arquivo gerado usa assembly MIPS e pode ser aberto no MARS ou no
+QtSPIM. A geração ocorre somente depois das análises sintática e semântica
+passarem.
+
+A saída inclui variáveis globais, variáveis locais e vetores; expressões
+aritméticas e relacionais; atribuições; chamadas e retornos de funções;
+condicionais `if`/`else`; e laços `while`. O gerador usa `$v0` para o valor de
+expressões, `$fp` para acessar parâmetros e variáveis locais, e uma convenção
+de chamada própria compatível entre as funções geradas. A função de entrada
+`main` chama o `main` C- e encerra o simulador com o serviço de saída.
+
+---
+

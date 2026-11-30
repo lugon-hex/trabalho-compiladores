@@ -5,7 +5,8 @@
 typedef enum {
     FASE_LEXICA,
     FASE_SINTATICA,
-    FASE_SEMANTICA
+    FASE_SEMANTICA,
+    FASE_CODIGO
 } FaseCompilacao;
 
 void inicializarErros(void);

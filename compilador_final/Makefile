@@ -3,7 +3,7 @@ YACC = bison
 CFLAGS = -Wall -Wextra -g
 TARGET = compilador
 
-OBJS = main.o scan.o adapta.o yacc.tab.o erros.o tabela.o ast.o
+OBJS = main.o scan.o adapta.o yacc.tab.o erros.o tabela.o ast.o semantica.o mips.o
 
 all: $(TARGET)
 
@@ -13,7 +13,7 @@ $(TARGET): $(OBJS)
 yacc.tab.c yacc.tab.h: yacc.y
 	$(YACC) -d yacc.y
 
-main.o: main.c scan.h ast.h tabela.h erros.h
+main.o: main.c scan.h ast.h tabela.h erros.h semantica.h mips.h
 	$(CC) $(CFLAGS) -c main.c -o main.o
 
 scan.o: scan.c scan.h
@@ -33,6 +33,12 @@ tabela.o: tabela.c tabela.h
 
 ast.o: ast.c ast.h tabela.h
 	$(CC) $(CFLAGS) -c ast.c -o ast.o
+
+semantica.o: semantica.c semantica.h ast.h tabela.h erros.h
+	$(CC) $(CFLAGS) -c semantica.c -o semantica.o
+
+mips.o: mips.c mips.h ast.h tabela.h erros.h
+	$(CC) $(CFLAGS) -c mips.c -o mips.o
 
 run: $(TARGET)
 	./$(TARGET) teste.cm

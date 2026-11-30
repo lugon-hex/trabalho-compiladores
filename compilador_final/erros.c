@@ -13,6 +13,7 @@ static const char* nomeFase(FaseCompilacao fase) {
         case FASE_LEXICA:    return "LEXICO";
         case FASE_SINTATICA: return "SINTATICO";
         case FASE_SEMANTICA: return "SEMANTICO";
+        case FASE_CODIGO:    return "GERACAO DE CODIGO";
         default:             return "COMPILADOR";
     }
 }

@@ -1,0 +1,28 @@
+int acumulado;
+
+int soma(int valores[], int quantidade) {
+    int i;
+    int total;
+    i = 0;
+    total = 0;
+    while (i < quantidade) {
+        total = total + valores[i];
+        i = i + 1;
+    }
+    return total;
+}
+
+int fatorial(int n) {
+    if (n <= 1) return 1;
+    else return n * fatorial(n - 1);
+}
+
+int main(void) {
+    int dados[3];
+    dados[0] = 4;
+    dados[1] = 5;
+    dados[2] = 6;
+    acumulado = soma(dados, 3);
+    if (acumulado == 15) return fatorial(5);
+    else return 0;
+}

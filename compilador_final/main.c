@@ -2,8 +2,8 @@
 #include "ast.h"
 #include "tabela.h"
 #include "erros.h"
-/* #include "semantica.h" */
-/* #include "mips.h" */
+#include "semantica.h"
+#include "mips.h"
 
 FILE *Fonte;
 FILE *listing;
@@ -35,24 +35,29 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    /* TODO (Membro 1 - Semantica):
-     * analisarSemantica(raizAST);
-     * imprimirTabelaSimbolos();
-     */
+    analisarSemantica(raizAST);
+    if (obterTotalErros() == 0) {
+        imprimirTabelaSimbolos();
+    } else {
+        imprimirResumoErros();
+        liberarAST(raizAST);
+        return 1;
+    }
 
     printf("\n============================================================\n");
     printf(" AST CONSTRUIDA\n");
     printf("============================================================\n");
     imprimirASTDecorada(raizAST, 0);
 
-    imprimirResumoErros();
+    const char *arquivoSaida = (argc >= 3) ? argv[2] : "saida_mips.txt";
+    if (!gerarCodigoMIPS(raizAST, arquivoSaida)) {
+        imprimirResumoErros();
+        liberarAST(raizAST);
+        return 1;
+    }
 
-    /* TODO (Membro 2 - Geracao MIPS):
-     * if (obterTotalErros() == 0) {
-     *     const char *saida = (argc >= 3) ? argv[2] : "saida_mips.txt";
-     *     gerarCodigoMIPS(raizAST, saida);
-     * }
-     */
+    printf("\nCodigo MIPS gerado em: %s\n", arquivoSaida);
+    imprimirResumoErros();
 
     liberarAST(raizAST);
     return (obterTotalErros() > 0) ? 1 : 0;
