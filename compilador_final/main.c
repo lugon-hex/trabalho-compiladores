@@ -9,7 +9,7 @@ FILE *Fonte;
 FILE *listing;
 
 extern NoAST *raizAST;
-int yyparse(void);
+
 
 int main(int argc, char *argv[]) {
     if (argc < 2) {

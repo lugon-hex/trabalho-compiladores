@@ -1,69 +1,24 @@
 #include "semantica.h"
-#include "erros.h"
 #include "tabela.h"
-
-#include <stdbool.h>
+#include "erros.h"
 #include <stdio.h>
 #include <string.h>
 
-static TipoDado tipoFuncaoAtual = TipoVoid;
-static const char *nomeFuncaoAtual = "";
+static TipoDado tipoRetornoAtual = TipoVoid;
 
-static void erroTipo(NoAST *no, const char *mensagem) {
-    reportarErro(FASE_SEMANTICA, no != NULL ? no->linha : 0,
-                 mensagem, NULL);
-}
-
+static void analisarDeclaracaoVar(NoAST *no);
+static void analisarDeclaracaoFunc(NoAST *no);
+static void analisarBloco(NoAST *bloco, bool criarNovoEscopo);
+static void analisarComando(NoAST *no);
 static TipoDado analisarExpressao(NoAST *no);
-static void analisarComando(NoAST *comando);
 
-// Verifica se um comando garante que todos os caminhos possíveis de execução terminem em um return.
-static bool todosCaminhosRetornam(NoAST *no) {
-    if (no == NULL) {
-        return false;
+static void registrarFuncoesPreDefinidas(void) {
+    inserirSimbolo("input", TipoInt, CAT_FUNCAO, 0, 0);
+
+    if (inserirSimbolo("output", TipoVoid, CAT_FUNCAO, 0, 0)) {
+        Simbolo *sOutput = buscarSimboloEscopoAtual("output");
+        registrarParametroFuncao(sOutput, TipoInt);
     }
-
-    switch (no->kind) {
-
-        case NO_RETURN:
-            return true;
-
-        case NO_COMPOSTO: {
-            //Percorre os comandos do bloco em ordem.
-            // Se algum comando garantir o retorno, o bloco também garante o retorno
-            for (NoAST *comando = no->filho[1];
-                 comando != NULL;
-                 comando = comando->irmao) {
-
-                if (todosCaminhosRetornam(comando)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        case NO_IF:
-            // Um if só garante retorno quando possui else e ambos os ramos garantem retorno.
-            if (no->filho[2] == NULL) {
-                return false;
-            }
-
-            return todosCaminhosRetornam(no->filho[1]) &&
-                   todosCaminhosRetornam(no->filho[2]);
-
-        case NO_WHILE:
-            //Não podemos garantir que o laço será executado
-            return false;
-
-        default:
-            //Expressões, atribuições e chamadas não garantem que a função retornará um valor.
-            return false;
-    }
-}
-
-static bool ehTipoInt(TipoDado tipo) {
-    return tipo == TipoInt;
 }
 
 static void analisarDeclaracaoVar(NoAST *no) {
@@ -71,136 +26,187 @@ static void analisarDeclaracaoVar(NoAST *no) {
 
     if (no->tipoDecl == TipoVoid) {
         reportarErro(FASE_SEMANTICA, no->linha,
-                     "Variavel nao pode ter tipo void",
-                     no->nome);
+                     "Variavel nao pode ser declarada com tipo void", no->nome);
         no->tipo = TipoErro;
         return;
     }
 
-    if (no->ehArray) {
-        if (no->valor <= 0) {
-            reportarErro(FASE_SEMANTICA, no->linha,
-                         "Tamanho de vetor deve ser maior que zero",
-                         no->nome);
-        }
-        no->tipo = TipoArray;
-        if (!inserirSimbolo(no->nome, TipoArray, CAT_VARIAVEL,
-                            no->valor, no->linha)) {
-            reportarErro(FASE_SEMANTICA, no->linha,
-                         "Declaracao duplicada de identificador",
-                         no->nome);
-        }
+    if (no->ehArray && no->valor <= 0) {
+        reportarErro(FASE_SEMANTICA, no->linha,
+                     "Tamanho do vetor deve ser maior que zero", no->nome);
+        no->tipo = TipoErro;
         return;
     }
 
-    no->tipo = no->tipoDecl;
-    if (!inserirSimbolo(no->nome, no->tipoDecl, CAT_VARIAVEL,
-                        0, no->linha)) {
+    TipoDado tipoVar = no->ehArray ? TipoArray : TipoInt;
+
+    if (buscarSimboloEscopoAtual(no->nome) != NULL) {
         reportarErro(FASE_SEMANTICA, no->linha,
-                     "Declaracao duplicada de identificador",
-                     no->nome);
+                     "Identificador ja declarado neste escopo", no->nome);
+        no->tipo = TipoErro;
+        return;
     }
+
+    if (!inserirSimbolo(no->nome, tipoVar, CAT_VARIAVEL,
+                        no->ehArray ? no->valor : 0, no->linha)) {
+        reportarErro(FASE_SEMANTICA, no->linha,
+                     "Limite maximo da tabela de simbolos atingido", no->nome);
+        no->tipo = TipoErro;
+        return;
+    }
+
+    no->tipo = tipoVar;
+    no->simbolo = buscarSimboloEscopoAtual(no->nome);
 }
 
-static void analisarComposto(NoAST *no) {
+static void analisarDeclaracaoFunc(NoAST *no) {
     if (no == NULL) return;
 
-    entrarEscopo("bloco");
+    bool funcInserida = false;
+    Simbolo *funcSimb = NULL;
 
-    for (NoAST *decl = no->filho[0]; decl != NULL; decl = decl->irmao) {
-        if (decl->kind == NO_DECL_VAR) {
-            analisarDeclaracaoVar(decl);
+    if (buscarSimboloEscopoAtual(no->nome) != NULL) {
+        reportarErro(FASE_SEMANTICA, no->linha,
+                     "Funcao ou identificador ja declarado no escopo global", no->nome);
+        no->tipo = TipoErro;
+    } else if (!inserirSimbolo(no->nome, no->tipoDecl, CAT_FUNCAO, 0, no->linha)) {
+        reportarErro(FASE_SEMANTICA, no->linha,
+                     "Limite maximo da tabela de simbolos atingido", no->nome);
+        no->tipo = TipoErro;
+    } else {
+        funcInserida = true;
+        funcSimb = buscarSimboloEscopoAtual(no->nome);
+        no->tipo = TipoFuncao;
+        no->simbolo = funcSimb;
+    }
+
+    entrarEscopo(no->nome);
+
+    for (NoAST *p = no->filho[0]; p != NULL; p = p->irmao) {
+        if (p->tipoDecl == TipoVoid) {
+            reportarErro(FASE_SEMANTICA, p->linha,
+                         "Parametro nao pode ter tipo void", p->nome);
+            p->tipo = TipoErro;
+            continue;
+        }
+
+        TipoDado tipoParam = p->ehArray ? TipoArray : TipoInt;
+
+        if (buscarSimboloEscopoAtual(p->nome) != NULL) {
+            reportarErro(FASE_SEMANTICA, p->linha,
+                         "Parametro duplicado na declaracao da funcao", p->nome);
+            p->tipo = TipoErro;
+        } else if (!inserirSimbolo(p->nome, tipoParam, CAT_PARAMETRO, 0, p->linha)) {
+            reportarErro(FASE_SEMANTICA, p->linha,
+                         "Limite maximo da tabela de simbolos atingido", p->nome);
+            p->tipo = TipoErro;
+        } else {
+            p->tipo = tipoParam;
+            p->simbolo = buscarSimboloEscopoAtual(p->nome);
+        }
+
+        if (funcInserida && funcSimb != NULL) {
+            if (funcSimb->qtdParams >= MAX_PARAMS) {
+                reportarErro(FASE_SEMANTICA, p->linha,
+                             "Numero maximo de parametros excedido na funcao", no->nome);
+            } else {
+                registrarParametroFuncao(funcSimb, tipoParam);
+            }
         }
     }
 
-    for (NoAST *comando = no->filho[1]; comando != NULL;
-         comando = comando->irmao) {
-        analisarComando(comando);
-    }
+    TipoDado retornoAnterior = tipoRetornoAtual;
+    tipoRetornoAtual = no->tipoDecl;
 
+    analisarBloco(no->filho[1], false);
+
+    tipoRetornoAtual = retornoAnterior;
     sairEscopo();
 }
 
-static TipoDado analisarVar(NoAST *no) {
-    Simbolo *simbolo = buscarSimbolo(no->nome);
-    if (simbolo == NULL) {
-        reportarErro(FASE_SEMANTICA, no->linha,
-                     "Identificador nao declarado",
-                     no->nome);
-        no->tipo = TipoErro;
-        return TipoErro;
+static void analisarBloco(NoAST *bloco, bool criarNovoEscopo) {
+    if (bloco == NULL) return;
+
+    if (criarNovoEscopo) {
+        entrarEscopo("bloco");
     }
 
-    if (simbolo->categoria == CAT_FUNCAO) {
-        reportarErro(FASE_SEMANTICA, no->linha,
-                     "Nome de funcao usado como variavel",
-                     no->nome);
-        no->tipo = TipoErro;
-        return TipoErro;
+    for (NoAST *decl = bloco->filho[0]; decl != NULL; decl = decl->irmao) {
+        analisarDeclaracaoVar(decl);
     }
 
-    if (no->filho[0] != NULL) {
-        TipoDado tipoIndice = analisarExpressao(no->filho[0]);
-        if (simbolo->tipo != TipoArray) {
-            reportarErro(FASE_SEMANTICA, no->linha,
-                         "Identificador nao corresponde a um vetor",
-                         no->nome);
-        }
-        if (tipoIndice != TipoInt && tipoIndice != TipoErro) {
-            reportarErro(FASE_SEMANTICA, no->linha,
-                         "Indice de vetor deve ser inteiro",
-                         no->nome);
-        }
-        no->tipo = TipoInt;
-        return TipoInt;
+    for (NoAST *cmd = bloco->filho[1]; cmd != NULL; cmd = cmd->irmao) {
+        analisarComando(cmd);
     }
 
-    no->tipo = simbolo->tipo;
-    return simbolo->tipo;
+    if (criarNovoEscopo) {
+        sairEscopo();
+    }
 }
 
-static TipoDado analisarChamada(NoAST *no) {
-    Simbolo *funcao = buscarSimbolo(no->nome);
-    if (funcao == NULL || funcao->categoria != CAT_FUNCAO) {
-        reportarErro(FASE_SEMANTICA, no->linha,
-                     "Funcao nao declarada",
-                     no->nome);
-        no->tipo = TipoErro;
-        return TipoErro;
-    }
+static void analisarComando(NoAST *no) {
+    if (no == NULL) return;
 
-    int qtdArgumentos = 0;
-    NoAST *argumento = no->filho[0];
-    for (NoAST *atual = argumento; atual != NULL; atual = atual->irmao) {
-        TipoDado tipoArgumento = analisarExpressao(atual);
-        if (qtdArgumentos < funcao->qtdParams) {
-            TipoDado tipoEsperado = funcao->tiposParams[qtdArgumentos];
-            if (tipoArgumento != TipoErro &&
-                tipoArgumento != tipoEsperado) {
-                char detalhe[96];
-                snprintf(detalhe, sizeof(detalhe),
-                         "argumento %d de %s",
-                         qtdArgumentos + 1, no->nome);
-                reportarErro(FASE_SEMANTICA, atual->linha,
-                             "Tipo de argumento incompativel",
-                             detalhe);
+    switch (no->kind) {
+        case NO_COMPOSTO:
+            analisarBloco(no, true);
+            break;
+
+        case NO_IF: {
+            TipoDado tCond = analisarExpressao(no->filho[0]);
+            if (tCond != TipoInt && tCond != TipoBool && tCond != TipoErro) {
+                reportarErro(FASE_SEMANTICA, no->linha,
+                             "Condicao do comando 'if' deve ser inteira ou booleana",
+                             nomeTipo(tCond));
             }
+            analisarComando(no->filho[1]);
+            if (no->filho[2] != NULL) {
+                analisarComando(no->filho[2]);
+            }
+            break;
         }
-        qtdArgumentos++;
-    }
 
-    if (qtdArgumentos != funcao->qtdParams) {
-        char detalhe[96];
-        snprintf(detalhe, sizeof(detalhe),
-                 "esperados=%d, informados=%d",
-                 funcao->qtdParams, qtdArgumentos);
-        reportarErro(FASE_SEMANTICA, no->linha,
-                     "Numero incorreto de argumentos",
-                     detalhe);
-    }
+        case NO_WHILE: {
+            TipoDado tCond = analisarExpressao(no->filho[0]);
+            if (tCond != TipoInt && tCond != TipoBool && tCond != TipoErro) {
+                reportarErro(FASE_SEMANTICA, no->linha,
+                             "Condicao do comando 'while' deve ser inteira ou booleana",
+                             nomeTipo(tCond));
+            }
+            analisarComando(no->filho[1]);
+            break;
+        }
 
-    no->tipo = funcao->tipoRetorno;
-    return funcao->tipoRetorno;
+        case NO_RETURN:
+            if (no->filho[0] == NULL) {
+                if (tipoRetornoAtual != TipoVoid) {
+                    reportarErro(FASE_SEMANTICA, no->linha,
+                                 "Funcao com retorno 'int' deve retornar um valor", NULL);
+                    no->tipo = TipoErro;
+                } else {
+                    no->tipo = TipoVoid;
+                }
+            } else {
+                TipoDado tExpr = analisarExpressao(no->filho[0]);
+                if (tipoRetornoAtual == TipoVoid) {
+                    reportarErro(FASE_SEMANTICA, no->linha,
+                                 "Funcao 'void' nao pode retornar valor", NULL);
+                    no->tipo = TipoErro;
+                } else if (tExpr != TipoInt && tExpr != TipoErro) {
+                    reportarErro(FASE_SEMANTICA, no->linha,
+                                 "Tipo da expressao de retorno incompativel com 'int'",
+                                 nomeTipo(tExpr));
+                    no->tipo = TipoErro;
+                } else {
+                    no->tipo = (tExpr == TipoErro) ? TipoErro : TipoInt;
+                }
+            }
+            break;
+
+        default:
+            analisarExpressao(no);
+            break;
+    }
 }
 
 static TipoDado analisarExpressao(NoAST *no) {
@@ -211,54 +217,75 @@ static TipoDado analisarExpressao(NoAST *no) {
             no->tipo = TipoInt;
             return TipoInt;
 
-        case NO_VAR:
-            return analisarVar(no);
-
-        case NO_CHAMADA:
-            return analisarChamada(no);
-
-        case NO_ATRIBUICAO: {
-            NoAST *destino = no->filho[0];
-            NoAST *origem = no->filho[1];
-            TipoDado tipoDestino = TipoErro;
-            TipoDado tipoOrigem = analisarExpressao(origem);
-
-            if (destino != NULL && destino->kind == NO_VAR) {
-                tipoDestino = analisarVar(destino);
-                if (tipoDestino == TipoArray) {
-                    reportarErro(FASE_SEMANTICA, destino->linha,
-                                 "Vetor nao pode ser usado sem indice no lado esquerdo",
-                                 destino->nome);
-                    tipoDestino = TipoErro;
-                }
-            } else if (destino != NULL) {
-                reportarErro(FASE_SEMANTICA, destino->linha,
-                             "Lado esquerdo da atribuicao deve ser uma variavel",
-                             NULL);
-            }
-
-            if (tipoDestino == TipoInt &&
-                tipoOrigem != TipoInt && tipoOrigem != TipoErro) {
+        case NO_VAR: {
+            Simbolo *s = buscarSimbolo(no->nome);
+            if (s == NULL) {
                 reportarErro(FASE_SEMANTICA, no->linha,
-                             "Tipo incompativel na atribuicao",
-                             NULL);
+                             "Variavel nao declarada", no->nome);
+                if (no->filho[0] != NULL) {
+                    analisarExpressao(no->filho[0]);
+                }
+                no->tipo = TipoErro;
+                return TipoErro;
             }
 
-            no->tipo = (tipoDestino == TipoInt &&
-                        tipoOrigem == TipoInt) ? TipoInt : TipoErro;
+            if (s->categoria == CAT_FUNCAO) {
+                reportarErro(FASE_SEMANTICA, no->linha,
+                             "Nome de funcao usado como variavel", no->nome);
+                no->tipo = TipoErro;
+                return TipoErro;
+            }
+
+            no->simbolo = s;
+
+            if (no->filho[0] != NULL) {
+                TipoDado tIdx = analisarExpressao(no->filho[0]);
+
+                if (s->tipo != TipoArray) {
+                    reportarErro(FASE_SEMANTICA, no->linha,
+                                 "Tentativa de indexar variavel que nao e vetor", no->nome);
+                    no->tipo = TipoErro;
+                    return TipoErro;
+                }
+
+                if (tIdx != TipoInt && tIdx != TipoErro) {
+                    reportarErro(FASE_SEMANTICA, no->linha,
+                                 "Indice do vetor deve ser do tipo int", no->nome);
+                    no->tipo = TipoErro;
+                    return TipoErro;
+                }
+
+                no->tipo = (tIdx == TipoErro) ? TipoErro : TipoInt;
+                return no->tipo;
+            }
+
+            no->tipo = s->tipo;
             return no->tipo;
         }
 
-        case NO_OP_BINARIO: {
-            TipoDado tipoEsq = analisarExpressao(no->filho[0]);
-            TipoDado tipoDir = analisarExpressao(no->filho[1]);
+        case NO_ATRIBUICAO: {
+            TipoDado tDest = analisarExpressao(no->filho[0]);
+            TipoDado tOrig = analisarExpressao(no->filho[1]);
 
-            if (tipoEsq != TipoInt || tipoDir != TipoInt) {
-                if (tipoEsq != TipoErro && tipoDir != TipoErro) {
-                    reportarErro(FASE_SEMANTICA, no->linha,
-                                 "Operacao binaria requer operandos inteiros",
-                                 nomeOperador(no->op));
-                }
+            if (tDest == TipoErro || tOrig == TipoErro) {
+                no->tipo = TipoErro;
+                return TipoErro;
+            }
+
+            if (tDest == TipoArray) {
+                reportarErro(FASE_SEMANTICA, no->linha,
+                             "Nao e permitido atribuir diretamente a um vetor inteiro",
+                             no->filho[0]->nome);
+                no->tipo = TipoErro;
+                return TipoErro;
+            }
+
+            if (tDest != TipoInt || tOrig != TipoInt) {
+                char detalhe[128];
+                snprintf(detalhe, sizeof(detalhe), "%s = %s", nomeTipo(tDest), nomeTipo(tOrig));
+                reportarErro(FASE_SEMANTICA, no->linha,
+                             "Tipos incompativeis na atribuicao (esperado TipoInt = TipoInt)",
+                             detalhe);
                 no->tipo = TipoErro;
                 return TipoErro;
             }
@@ -267,164 +294,152 @@ static TipoDado analisarExpressao(NoAST *no) {
             return TipoInt;
         }
 
+        case NO_OP_BINARIO: {
+            TipoDado tEsq = analisarExpressao(no->filho[0]);
+            TipoDado tDir = analisarExpressao(no->filho[1]);
+
+            if (tEsq == TipoErro || tDir == TipoErro) {
+                no->tipo = TipoErro;
+                return TipoErro;
+            }
+
+            if (tEsq != TipoInt || tDir != TipoInt) {
+                char detalhe[128];
+                snprintf(detalhe, sizeof(detalhe), "%s %s %s",
+                         nomeTipo(tEsq), nomeOperador(no->op), nomeTipo(tDir));
+                reportarErro(FASE_SEMANTICA, no->linha,
+                             "Operandos do operador binario devem ser do tipo int",
+                             detalhe);
+                no->tipo = TipoErro;
+                return TipoErro;
+            }
+
+            switch (no->op) {
+                case OP_MAIS:
+                case OP_MENOS:
+                case OP_VEZES:
+                case OP_DIVISAO:
+                    no->tipo = TipoInt;
+                    break;
+
+                case OP_MENOR:
+                case OP_MENOR_IGUAL:
+                case OP_MAIOR:
+                case OP_MAIOR_IGUAL:
+                case OP_IGUAL:
+                case OP_DIFERENTE:
+                    no->tipo = TipoBool;
+                    break;
+            }
+            return no->tipo;
+        }
+
+        case NO_CHAMADA: {
+            Simbolo *s = buscarSimbolo(no->nome);
+            if (s == NULL) {
+                reportarErro(FASE_SEMANTICA, no->linha,
+                             "Funcao nao declarada", no->nome);
+                for (NoAST *arg = no->filho[0]; arg != NULL; arg = arg->irmao) {
+                    analisarExpressao(arg);
+                }
+                no->tipo = TipoErro;
+                return TipoErro;
+            }
+
+            if (s->categoria != CAT_FUNCAO) {
+                reportarErro(FASE_SEMANTICA, no->linha,
+                             "Identificador nao e uma funcao", no->nome);
+                for (NoAST *arg = no->filho[0]; arg != NULL; arg = arg->irmao) {
+                    analisarExpressao(arg);
+                }
+                no->tipo = TipoErro;
+                return TipoErro;
+            }
+
+            no->simbolo = s;
+
+            int idx = 0;
+            bool erroArgs = false;
+
+            for (NoAST *arg = no->filho[0]; arg != NULL; arg = arg->irmao) {
+                TipoDado tArg = analisarExpressao(arg);
+
+                if (idx < s->qtdParams) {
+                    if (tArg != TipoErro && tArg != s->tiposParams[idx]) {
+                        char detalhe[128];
+                        snprintf(detalhe, sizeof(detalhe),
+                                 "funcao '%s', argumento %d: esperado %s, recebido %s",
+                                 no->nome, idx + 1,
+                                 nomeTipo(s->tiposParams[idx]), nomeTipo(tArg));
+                        reportarErro(FASE_SEMANTICA, arg->linha,
+                                     "Tipo de argumento incompativel na chamada de funcao",
+                                     detalhe);
+                        erroArgs = true;
+                    } else if (tArg == TipoErro) {
+                        erroArgs = true;
+                    }
+                }
+                idx++;
+            }
+
+            if (idx != s->qtdParams) {
+                char detalhe[128];
+                snprintf(detalhe, sizeof(detalhe),
+                         "funcao '%s': esperado %d argumento(s), recebido %d",
+                         no->nome, s->qtdParams, idx);
+                reportarErro(FASE_SEMANTICA, no->linha,
+                             "Numero incorreto de argumentos na chamada de funcao",
+                             detalhe);
+                erroArgs = true;
+            }
+
+            no->tipo = erroArgs ? TipoErro : s->tipoRetorno;
+            return no->tipo;
+        }
+
         default:
-            no->tipo = TipoErro;
             return TipoErro;
     }
 }
 
-static void analisarComando(NoAST *comando) {
-    if (comando == NULL) return;
-
-    switch (comando->kind) {
-        case NO_COMPOSTO:
-            analisarComposto(comando);
-            break;
-
-        case NO_IF:
-            analisarExpressao(comando->filho[0]);
-            if (!ehTipoInt(comando->filho[0]->tipo) &&
-                comando->filho[0]->tipo != TipoErro) {
-                erroTipo(comando->filho[0],
-                         "Expressao de if deve produzir um inteiro");
-            }
-            analisarComando(comando->filho[1]);
-            analisarComando(comando->filho[2]);
-            break;
-
-        case NO_WHILE:
-            analisarExpressao(comando->filho[0]);
-            if (!ehTipoInt(comando->filho[0]->tipo) &&
-                comando->filho[0]->tipo != TipoErro) {
-                erroTipo(comando->filho[0],
-                         "Expressao de while deve produzir um inteiro");
-            }
-            analisarComando(comando->filho[1]);
-            break;
-
-        case NO_RETURN: {
-            NoAST *expr = comando->filho[0];
-            if (tipoFuncaoAtual == TipoVoid) {
-                if (expr != NULL) {
-                    analisarExpressao(expr);
-                    reportarErro(FASE_SEMANTICA, comando->linha,
-                                 "Funcao void nao pode retornar valor",
-                                 nomeFuncaoAtual);
-                }
-                comando->tipo = TipoVoid;
-            } else {
-                if (expr == NULL) {
-                    reportarErro(FASE_SEMANTICA, comando->linha,
-                                 "Funcao int deve retornar um valor",
-                                 nomeFuncaoAtual);
-                    comando->tipo = TipoErro;
-                } else {
-                    TipoDado tipoExpr = analisarExpressao(expr);
-                    if (tipoExpr != TipoInt) {
-                        if (tipoExpr != TipoErro) {
-                            reportarErro(FASE_SEMANTICA, comando->linha,
-                                         "Tipo de retorno incompativel",
-                                         nomeFuncaoAtual);
-                        }
-                        comando->tipo = TipoErro;
-                    } else {
-                        comando->tipo = TipoInt;
-                    }
-                }
-            }
-            break;
-        }
-
-        case NO_ATRIBUICAO:
-        case NO_OP_BINARIO:
-        case NO_VAR:
-        case NO_LITERAL:
-        case NO_CHAMADA:
-            analisarExpressao(comando);
-            break;
-
-        case NO_DECL_VAR:
-        case NO_DECL_FUNC:
-        case NO_PARAM:
-            break;
-    }
-}
-
-static void analisarDeclaracaoFuncao(NoAST *no) {
-    TipoDado tipoRetorno = no->tipoDecl;
-    no->tipo = tipoRetorno;
-
-    if (tipoRetorno != TipoInt && tipoRetorno != TipoVoid) {
-        reportarErro(FASE_SEMANTICA, no->linha,
-                     "Tipo de retorno invalido",
-                     no->nome);
+static void verificarFuncaoMain(NoAST *raiz) {
+    Simbolo *sMain = buscarSimbolo("main");
+    if (sMain == NULL || sMain->categoria != CAT_FUNCAO) {
+        reportarErro(FASE_SEMANTICA, 0, "Funcao 'main' nao declarada", NULL);
+        return;
     }
 
-    bool inserida = inserirSimbolo(no->nome, tipoRetorno,
-                                   CAT_FUNCAO, 0, no->linha);
-    if (!inserida) {
-        reportarErro(FASE_SEMANTICA, no->linha,
-                     "Declaracao duplicada de identificador",
-                     no->nome);
+    if (sMain->tipoRetorno != TipoVoid) {
+        reportarErro(FASE_SEMANTICA, sMain->linhaDeclaracao,
+                     "Funcao 'main' deve ter retorno void em C-Minus", "main");
     }
 
-    Simbolo *funcao = buscarSimboloEscopoAtual(no->nome);
-    TipoDado tipoFuncaoAnterior = tipoFuncaoAtual;
-    const char *nomeAnterior = nomeFuncaoAtual;
-    tipoFuncaoAtual = tipoRetorno;
-    nomeFuncaoAtual = no->nome;
-
-    entrarEscopo(no->nome);
-
-    for (NoAST *param = no->filho[0]; param != NULL;
-         param = param->irmao) {
-        if (param->tipoDecl == TipoVoid) {
-            reportarErro(FASE_SEMANTICA, param->linha,
-                         "Parametro nao pode ter tipo void",
-                         param->nome);
-            param->tipo = TipoErro;
-            continue;
-        }
-
-        TipoDado tipoParam = param->ehArray ? TipoArray : param->tipoDecl;
-        param->tipo = tipoParam;
-        if (!inserirSimbolo(param->nome, tipoParam, CAT_PARAMETRO,
-                            param->ehArray ? 0 : 0, param->linha)) {
-            reportarErro(FASE_SEMANTICA, param->linha,
-                         "Parametro declarado mais de uma vez",
-                         param->nome);
-        }
-        if (funcao != NULL) {
-            registrarParametroFuncao(funcao, tipoParam);
-        }
+    if (sMain->qtdParams != 0) {
+        reportarErro(FASE_SEMANTICA, sMain->linhaDeclaracao,
+                     "Funcao 'main' nao deve receber parametros", "main");
     }
 
-    if (no->filho[1] != NULL) {
-        analisarComposto(no->filho[1]);
+    NoAST *ultima = raiz;
+    while (ultima != NULL && ultima->irmao != NULL) {
+        ultima = ultima->irmao;
     }
-
-    if (tipoRetorno == TipoInt && !todosCaminhosRetornam(no->filho[1])) {
-        reportarErro(FASE_SEMANTICA, no->linha,
-                    "Funcao int nao retorna valor em todos os caminhos",
-                    no->nome);
+    if (ultima == NULL || ultima->kind != NO_DECL_FUNC || strcmp(ultima->nome, "main") != 0) {
+        reportarErro(FASE_SEMANTICA, sMain->linhaDeclaracao,
+                     "Funcao 'main' deve ser a ultima declaracao do programa", "main");
     }
-
-    sairEscopo();
-    tipoFuncaoAtual = tipoFuncaoAnterior;
-    nomeFuncaoAtual = nomeAnterior;
 }
 
 void analisarSemantica(NoAST *raiz) {
     inicializarTabelaSimbolos();
-    tipoFuncaoAtual = TipoVoid;
-    nomeFuncaoAtual = "";
+    registrarFuncoesPreDefinidas();
 
-    for (NoAST *declaracao = raiz; declaracao != NULL;
-         declaracao = declaracao->irmao) {
-        if (declaracao->kind == NO_DECL_VAR) {
-            analisarDeclaracaoVar(declaracao);
-        } else if (declaracao->kind == NO_DECL_FUNC) {
-            analisarDeclaracaoFuncao(declaracao);
+    for (NoAST *decl = raiz; decl != NULL; decl = decl->irmao) {
+        if (decl->kind == NO_DECL_VAR) {
+            analisarDeclaracaoVar(decl);
+        } else if (decl->kind == NO_DECL_FUNC) {
+            analisarDeclaracaoFunc(decl);
         }
     }
+
+    verificarFuncaoMain(raiz);
 }

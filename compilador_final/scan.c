@@ -67,7 +67,7 @@ TokenType getToken(void)
                     if (c == EOF)
                     {
                         tokenString[0] = '\0';
-                        return ENDFILE;
+                        return ERROR;
                     }
 
                     if (c == '*')
@@ -111,7 +111,7 @@ TokenType getToken(void)
 
         if (isalpha(c))
         {
-            while (isalpha(c))
+            while (isalpha(c) || isdigit(c))
             {
                 if (idx < MAXTOKENLEN)
                     tokenString[idx++] = c;
